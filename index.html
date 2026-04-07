@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0F3460">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Precificação">
+  <meta name="description" content="Calcule margens e gerencie produtos para venda online">
+
+  <title>Calculadora de Precificação</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192x192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192x192.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --navy:        #0F3460;
+      --navy-dark:   #0a2444;
+      --red:         #E94560;
+      --green:       #1E8449;
+      --green-light: #2ECC71;
+      --gold:        #F5A623;
+      --bg:          #ffffff;
+      --bg2:         #f7f8fa;
+      --bg3:         #eef0f3;
+      --border:      rgba(0,0,0,0.08);
+      --border2:     rgba(0,0,0,0.14);
+      --text:        #111827;
+      --text2:       #6b7280;
+      --text3:       #9ca3af;
+      --blue-bg:     #EBF5FB;
+      --blue-text:   #0F3460;
+      --font:        'Plus Jakarta Sans', sans-serif;
+      --mono:        'JetBrains Mono', monospace;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top:    env(safe-area-inset-top, 0px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:    #111827;
+        --bg2:   #1f2937;
+        --bg3:   #374151;
+        --border: rgba(255,255,255,0.08);
+        --border2: rgba(255,255,255,0.14);
+        --text:  #f9fafb;
+        --text2: #9ca3af;
+        --text3: #6b7280;
+        --blue-bg:  #1a2d4a;
+        --blue-text: #93c5fd;
+      }
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font);
+      background: var(--bg3);
+      color: var(--text);
+    }
+
+    /* ── STATUS BAR SPACER ── */
+    .status-bar {
+      height: var(--safe-top);
+      background: var(--navy);
+    }
+
+    /* ── HEADER ── */
+    .header {
+      background: var(--navy);
+      padding: 12px 16px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .header-icon {
+      width: 38px; height: 38px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+    .header-text h1 { font-size: 16px; font-weight: 700; color: #fff; line-height: 1.2; }
+    .header-text p  { font-size: 11px; color: rgba(255,255,255,0.55); margin-top: 1px; }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex;
+      background: var(--navy-dark);
+      padding: 6px 12px;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .tab {
+      flex: 1; padding: 8px 6px;
+      border: none; background: transparent;
+      font-family: var(--font); font-size: 12px; font-weight: 600;
+      color: rgba(255,255,255,0.5);
+      border-radius: 8px;
+      transition: all 0.15s;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+    }
+
+    /* ── SCROLL AREA ── */
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 12px calc(12px + var(--safe-bottom));
+    }
+
+    .layout {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - var(--safe-top));
+    }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .section-header {
+      background: var(--navy);
+      padding: 9px 14px;
+      font-size: 11px; font-weight: 700;
+      color: rgba(255,255,255,0.85);
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    /* ── CONFIG ROWS ── */
+    .config-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 11px 14px;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .config-row:last-child { border-bottom: none; }
+    .config-label { font-size: 13px; color: var(--text2); font-weight: 500; flex: 1; }
+    .config-input {
+      font-family: var(--mono); font-size: 14px; font-weight: 600;
+      color: var(--blue-text);
+      background: var(--blue-bg);
+      border: 0.5px solid rgba(15,52,96,0.2);
+      border-radius: 8px;
+      padding: 6px 10px; width: 80px; text-align: right;
+    }
+    .config-input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(15,52,96,0.12); }
+    .config-unit { font-size: 12px; color: var(--text3); width: 14px; }
+
+    /* ── FIELDS ── */
+    .field {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .field:last-child { border-bottom: none; }
+    .field-label { font-size: 13px; font-weight: 500; color: var(--text2); }
+    .field input {
+      font-family: var(--mono); font-size: 14px; font-weight: 600;
+      color: var(--blue-text); background: var(--blue-bg);
+      border: 0.5px solid rgba(15,52,96,0.2);
+      border-radius: 8px; padding: 8px 10px;
+      width: 140px; text-align: right;
+    }
+    .field input.name-input { width: 170px; text-align: left; font-family: var(--font); }
+    .field input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(15,52,96,0.12); }
+
+    /* ── RESULTS ── */
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .result-item {
+      padding: 12px 14px;
+      border-bottom: 0.5px solid var(--border);
+      border-right: 0.5px solid var(--border);
+    }
+    .result-item:nth-child(2n) { border-right: none; }
+    .result-item:nth-last-child(-n+2) { border-bottom: none; }
+    .result-label { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+    .result-value { font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--text); }
+    .result-value.positive { color: #1E8449; }
+    .result-value.negative { color: #C0392B; }
+    .result-value.warning  { color: #E67E22; }
+    .result-badge {
+      display: inline-block; font-size: 10px; font-weight: 600;
+      padding: 2px 6px; border-radius: 5px; margin-top: 4px;
+    }
+    .badge-ok   { background: #EAFAF1; color: #1E8449; }
+    .badge-warn { background: #FEF9E7; color: #B7770D; }
+    .badge-bad  { background: #FDEDEC; color: #C0392B; }
+
+    /* ── LUCRO BAR ── */
+    .lucro-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px;
+      background: var(--navy);
+    }
+    .lucro-label { font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.06em; }
+    .lucro-pct   { font-size: 12px; color: rgba(255,255,255,0.5); font-family: var(--mono); margin-top: 2px; }
+    .lucro-value { font-family: var(--mono); font-size: 28px; font-weight: 700; color: #2ECC71; }
+
+    /* ── BUTTONS ── */
+    .btn-add {
+      width: 100%; padding: 16px;
+      background: var(--green);
+      border: none; border-radius: 14px;
+      font-family: var(--font); font-size: 15px; font-weight: 700;
+      color: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      margin-bottom: 8px;
+      letter-spacing: 0.02em;
+      -webkit-appearance: none;
+    }
+    .btn-add:active { opacity: 0.85; transform: scale(0.99); }
+    .btn-add-icon {
+      width: 28px; height: 28px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 400; line-height: 1;
+    }
+
+    .btn-row { display: flex; gap: 8px; }
+    .btn-sec {
+      flex: 1; padding: 11px 8px;
+      background: var(--bg);
+      border: 0.5px solid var(--border2);
+      border-radius: 12px;
+      font-family: var(--font); font-size: 12px; font-weight: 600;
+      color: var(--text2); cursor: pointer;
+      text-align: center;
+      -webkit-appearance: none;
+    }
+    .btn-sec:active { background: var(--bg2); }
+
+    .save-status {
+      text-align: center; font-size: 11px; color: var(--text3);
+      padding: 6px 0 2px;
+    }
+
+    /* ── TABLE VIEW ── */
+    .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 560px; }
+    thead th {
+      background: var(--navy); color: rgba(255,255,255,0.85);
+      padding: 9px 10px; text-align: right;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+      white-space: nowrap; position: sticky; top: 0; z-index: 1;
+    }
+    thead th:nth-child(1), thead th:nth-child(2) { text-align: left; }
+    tbody tr { border-bottom: 0.5px solid var(--border); }
+    tbody tr:nth-child(even) { background: var(--bg2); }
+    tbody td {
+      padding: 9px 10px; font-family: var(--mono); font-size: 11px;
+      color: var(--text); text-align: right; vertical-align: middle;
+    }
+    tbody td:nth-child(1) {
+      background: var(--navy); color: #fff; font-weight: 700;
+      font-size: 10px; text-align: center; width: 28px;
+    }
+    tbody td:nth-child(2) { font-family: var(--font); font-weight: 600; font-size: 12px; text-align: left; }
+    .td-pos { color: #1E8449; font-weight: 700; }
+    .td-neg { color: #C0392B; font-weight: 700; }
+    .tfoot-row td {
+      background: var(--green) !important; color: #fff !important;
+      font-weight: 700; font-family: var(--mono); font-size: 11px; padding: 10px 10px;
+    }
+    .tfoot-row td:first-child { background: #145A32 !important; }
+    .tfoot-row td:nth-child(2) { font-family: var(--font); }
+    .btn-del {
+      background: none; border: none; cursor: pointer;
+      color: var(--text3); padding: 4px 6px; border-radius: 5px;
+      font-size: 14px; line-height: 1;
+    }
+    .btn-del:active { color: #C0392B; background: #FDEDEC; }
+
+    .empty-state { padding: 3rem 1rem; text-align: center; color: var(--text3); }
+    .empty-state-icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; line-height: 1.6; }
+
+    /* ── PANEL ── */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed; bottom: calc(20px + var(--safe-bottom));
+      left: 50%; transform: translateX(-50%) translateY(100px);
+      background: var(--green); color: #fff;
+      padding: 12px 20px; border-radius: 12px;
+      font-family: var(--font); font-size: 14px; font-weight: 500;
+      transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+      z-index: 999; white-space: nowrap;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.error { background: #C0392B; }
+
+    /* ── INSTALL BANNER ── */
+    .install-banner {
+      display: none;
+      background: var(--navy);
+      padding: 10px 14px;
+      gap: 10px; align-items: center;
+      flex-shrink: 0;
+    }
+    .install-banner.visible { display: flex; }
+    .install-banner p { font-size: 12px; color: rgba(255,255,255,0.8); flex: 1; }
+    .install-banner button {
+      padding: 6px 14px;
+      background: var(--green-light); border: none; border-radius: 8px;
+      font-family: var(--font); font-size: 12px; font-weight: 700; color: #fff;
+      cursor: pointer; white-space: nowrap;
+    }
+    .install-banner .btn-dismiss {
+      background: transparent; color: rgba(255,255,255,0.5);
+      padding: 6px; font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+  <div class="status-bar"></div>
+
+  <div class="header">
+    <div class="header-icon">🧮</div>
+    <div class="header-text">
+      <h1>Calculadora de Precificação</h1>
+      <p>Margens • Custos • Produtos</p>
+    </div>
+  </div>
+
+  <div class="install-banner" id="install-banner">
+    <p>📲 Instale o app para usar offline!</p>
+    <button onclick="installApp()">Instalar</button>
+    <button class="btn-dismiss" onclick="dismissInstall()">✕</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('calc')">🧮 Calculadora</button>
+    <button class="tab" onclick="switchTab('tabela')">📋 Tabela</button>
+  </div>
+
+  <div class="scroll-area">
+
+    <!-- ═══ CALCULADORA ═══ -->
+    <div id="panel-calc" class="panel active">
+
+      <div class="card">
+        <div class="section-header">⚙️ Configurações Globais</div>
+        <div class="config-row">
+          <span class="config-label">🧾 Imposto sobre Venda</span>
+          <input class="config-input" id="cfg-imposto" type="number" inputmode="decimal" step="0.01" value="11" oninput="recalc()">
+          <span class="config-unit">%</span>
+        </div>
+        <div class="config-row">
+          <span class="config-label">🎯 Margem Desejada</span>
+          <input class="config-input" id="cfg-margem" type="number" inputmode="decimal" step="0.01" value="20" oninput="recalc()">
+          <span class="config-unit">%</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">📦 Informações do Produto</div>
+        <div class="field">
+          <span class="field-label">Nome do Produto</span>
+          <input class="name-input" id="f-nome" type="text" placeholder="Ex: Carregador 4 em 1" oninput="recalc()">
+        </div>
+        <div class="field">
+          <span class="field-label">💰 Custo (R$)</span>
+          <input id="f-custo" type="number" inputmode="decimal" step="0.01" value="27.00" oninput="recalc()">
+        </div>
+        <div class="field">
+          <span class="field-label">🏷️ Taxa Fixa (R$)</span>
+          <input id="f-taxa" type="number" inputmode="decimal" step="0.01" value="7.75" oninput="recalc()">
+        </div>
+        <div class="field">
+          <span class="field-label">🚚 Frete (R$)</span>
+          <input id="f-frete" type="number" inputmode="decimal" step="0.01" value="0.00" oninput="recalc()">
+        </div>
+        <div class="field">
+          <span class="field-label">📊 Taxa de Categoria (%)</span>
+          <input id="f-catpct" type="number" inputmode="decimal" step="0.01" value="13" oninput="recalc()">
+        </div>
+        <div class="field">
+          <span class="field-label">💵 Preço de Venda (R$)</span>
+          <input id="f-preco" type="number" inputmode="decimal" step="0.01" value="55.29" oninput="recalc()">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">📈 Resultados</div>
+        <div class="result-grid">
+          <div class="result-item">
+            <div class="result-label">Taxa Cat. (R$)</div>
+            <div class="result-value" id="r-taxacat">—</div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">Imposto (R$)</div>
+            <div class="result-value" id="r-imposto">—</div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">Custo Total (R$)</div>
+            <div class="result-value" id="r-custo-total">—</div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">Preço Sugerido</div>
+            <div class="result-value" id="r-sugerido">—</div>
+            <div class="result-badge" id="r-badge-sug"></div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">Margem (R$)</div>
+            <div class="result-value" id="r-margem-rs">—</div>
+            <div class="result-badge" id="r-badge-rs"></div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">Margem (%)</div>
+            <div class="result-value" id="r-margem-pct">—</div>
+            <div class="result-badge" id="r-badge-pct"></div>
+          </div>
+        </div>
+        <div class="lucro-bar">
+          <div>
+            <div class="lucro-label">Lucro Líquido Estimado</div>
+            <div class="lucro-pct" id="r-lucro-pct"></div>
+          </div>
+          <div class="lucro-value" id="r-lucro">—</div>
+        </div>
+      </div>
+
+      <button class="btn-add" onclick="adicionarProduto()">
+        <div class="btn-add-icon">+</div>
+        ADICIONAR À TABELA
+      </button>
+
+      <div class="btn-row">
+        <button class="btn-sec" onclick="limparCampos()">🗑 Limpar</button>
+        <button class="btn-sec" onclick="exportarBackup()">⬇️ Backup</button>
+        <button class="btn-sec" onclick="document.getElementById('input-backup').click()">⬆️ Importar</button>
+        <button class="btn-sec" onclick="apagarTodosOsDados()">🧨 Apagar</button>
+      </div>
+      <input id="input-backup" type="file" accept=".json" style="display:none" onchange="importarBackup(event)">
+      <div class="save-status" id="save-status">Salvamento automático ativo</div>
+
+    </div><!-- /panel-calc -->
+
+    <!-- ═══ TABELA ═══ -->
+    <div id="panel-tabela" class="panel">
+      <div class="card">
+        <div class="section-header">📋 Produtos Cadastrados</div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Produto</th>
+                <th>Custo</th>
+                <th>T.Fixa</th>
+                <th>Frete</th>
+                <th>T.Cat.</th>
+                <th>Venda</th>
+                <th>Imp.</th>
+                <th>C.Total</th>
+                <th>Margem R$</th>
+                <th>Marg.%</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tabela-body">
+              <tr id="empty-row">
+                <td colspan="12" style="text-align:center; font-family:var(--font); border-right:none;">
+                  <div class="empty-state">
+                    <div class="empty-state-icon">📦</div>
+                    <p>Nenhum produto ainda.<br>Use a Calculadora e clique em<br><strong>ADICIONAR À TABELA</strong>.</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+            <tfoot id="tabela-foot" style="display:none">
+              <tr class="tfoot-row">
+                <td></td><td>TOTAIS</td>
+                <td id="tot-custo">—</td>
+                <td id="tot-taxa">—</td>
+                <td id="tot-frete">—</td>
+                <td id="tot-taxacat">—</td>
+                <td id="tot-preco">—</td>
+                <td id="tot-imposto">—</td>
+                <td id="tot-custo-total">—</td>
+                <td id="tot-margem-rs">—</td>
+                <td id="tot-margem-pct">—</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </div><!-- /panel-tabela -->
+
+  </div><!-- /scroll-area -->
+</div><!-- /layout -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+// ── State ──────────────────────────────────────────────────────────────────
+let produtos = [];
+let cfgImposto = 0.11;
+let cfgMargem  = 0.20;
+
+const STORAGE_KEY  = 'calculadora_precificacao_estado_v2';
+const DB_NAME      = 'calculadoraPrecificacaoDB';
+const DB_STORE     = 'estado';
+const DB_RECORD_ID = 'principal';
+let saveTimer = null;
+let saveStatusTimer = null;
+
+// ── Format helpers ─────────────────────────────────────────────────────────
+function fmt(v)    { return 'R$ ' + Number(v).toFixed(2).replace('.', ','); }
+function fmtPct(v) { return (v * 100).toFixed(1).replace('.', ',') + '%'; }
+
+// ── IndexedDB ──────────────────────────────────────────────────────────────
+function getDb() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) { resolve(null); return; }
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onerror = () => reject(req.error);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(DB_STORE))
+        db.createObjectStore(DB_STORE, { keyPath: 'id' });
+    };
+    req.onsuccess = () => resolve(req.result);
+  });
+}
+
+async function saveToIndexedDB(state) {
+  try {
+    const db = await getDb();
+    if (!db) return false;
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, 'readwrite');
+      tx.onerror = () => reject(tx.error);
+      tx.oncomplete = () => resolve();
+      tx.objectStore(DB_STORE).put({ id: DB_RECORD_ID, data: state, savedAt: new Date().toISOString() });
+    });
+    db.close();
+    return true;
+  } catch (e) { return false; }
+}
+
+async function loadFromIndexedDB() {
+  try {
+    const db = await getDb();
+    if (!db) return null;
+    const result = await new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, 'readonly');
+      const req = tx.objectStore(DB_STORE).get(DB_RECORD_ID);
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => resolve(req.result ? req.result.data : null);
+    });
+    db.close();
+    return result;
+  } catch (e) { return null; }
+}
+
+// ── Save / Load ────────────────────────────────────────────────────────────
+function collectState() {
+  return {
+    produtos,
+    campos: {
+      nome:       document.getElementById('f-nome').value,
+      custo:      document.getElementById('f-custo').value,
+      taxa:       document.getElementById('f-taxa').value,
+      frete:      document.getElementById('f-frete').value,
+      catpct:     document.getElementById('f-catpct').value,
+      preco:      document.getElementById('f-preco').value,
+      cfgImposto: document.getElementById('cfg-imposto').value,
+      cfgMargem:  document.getElementById('cfg-margem').value
+    },
+    versao: 2,
+    savedAt: new Date().toISOString()
+  };
+}
+
+function applyState(state) {
+  if (!state || typeof state !== 'object') return;
+  produtos = Array.isArray(state.produtos) ? state.produtos : [];
+  const c = state.campos || {};
+  document.getElementById('f-nome').value        = c.nome        ?? '';
+  document.getElementById('f-custo').value       = c.custo       ?? '27.00';
+  document.getElementById('f-taxa').value        = c.taxa        ?? '7.75';
+  document.getElementById('f-frete').value       = c.frete       ?? '0.00';
+  document.getElementById('f-catpct').value      = c.catpct      ?? '13';
+  document.getElementById('f-preco').value       = c.preco       ?? '55.29';
+  document.getElementById('cfg-imposto').value   = c.cfgImposto  ?? '11';
+  document.getElementById('cfg-margem').value    = c.cfgMargem   ?? '20';
+  renderTabela();
+  recalc();
+}
+
+function setSaveStatus(text, error = false, sticky = false) {
+  const el = document.getElementById('save-status');
+  if (!el) return;
+  el.textContent = text;
+  el.style.color = error ? '#C0392B' : '';
+  clearTimeout(saveStatusTimer);
+  if (!sticky) saveStatusTimer = setTimeout(() => { el.textContent = 'Salvamento automático ativo'; el.style.color = ''; }, 2500);
+}
+
+async function saveState() {
+  const state = collectState();
+  let ok = false;
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); ok = true; } catch(e) {}
+  const dbOk = await saveToIndexedDB(state);
+  setSaveStatus((ok || dbOk) ? 'Dados salvos ✓' : 'Falha ao salvar', !(ok || dbOk), !(ok || dbOk));
+}
+
+function queueSave() {
+  clearTimeout(saveTimer);
+  setSaveStatus('Salvando…');
+  saveTimer = setTimeout(saveState, 300);
+}
+
+async function carregarEstado() {
+  let state = null;
+  try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) state = JSON.parse(raw); } catch(e) {}
+  if (!state) state = await loadFromIndexedDB();
+  if (state) { applyState(state); setSaveStatus('Dados recuperados ✓'); }
+  else { recalc(); renderTabela(); setSaveStatus('Salvamento automático ativo'); }
+}
+
+// ── Recalc ─────────────────────────────────────────────────────────────────
+function recalc() {
+  cfgImposto = (parseFloat(document.getElementById('cfg-imposto').value) || 0) / 100;
+  cfgMargem  = (parseFloat(document.getElementById('cfg-margem').value)  || 0) / 100;
+
+  const custo  = parseFloat(document.getElementById('f-custo').value)  || 0;
+  const taxa   = parseFloat(document.getElementById('f-taxa').value)   || 0;
+  const frete  = parseFloat(document.getElementById('f-frete').value)  || 0;
+  const catPct = (parseFloat(document.getElementById('f-catpct').value) || 0) / 100;
+  const preco  = parseFloat(document.getElementById('f-preco').value)  || 0;
+
+  const taxaCatRs  = preco * catPct;
+  const impostoRs  = preco * cfgImposto;
+  const custoTotal = custo + taxa + frete + taxaCatRs + impostoRs;
+  const margemRs   = preco - custoTotal;
+  const margemPct  = preco > 0 ? margemRs / preco : 0;
+  const denom      = 1 - catPct - cfgImposto - cfgMargem;
+  const sugerido   = denom > 0 ? (custo + taxa + frete) / denom : 0;
+
+  document.getElementById('r-taxacat').textContent    = fmt(taxaCatRs);
+  document.getElementById('r-imposto').textContent    = fmt(impostoRs);
+  document.getElementById('r-custo-total').textContent= fmt(custoTotal);
+
+  const mrEl = document.getElementById('r-margem-rs');
+  mrEl.textContent = fmt(margemRs);
+  mrEl.className   = 'result-value ' + (margemRs >= 0 ? 'positive' : 'negative');
+
+  const mpEl    = document.getElementById('r-margem-pct');
+  const metaOk  = margemPct >= cfgMargem;
+  mpEl.textContent = fmtPct(margemPct);
+  mpEl.className   = 'result-value ' + (metaOk ? 'positive' : 'warning');
+
+  const bpct = document.getElementById('r-badge-pct');
+  bpct.textContent = metaOk ? '✓ Meta atingida' : '⚠ Abaixo da meta';
+  bpct.className   = 'result-badge ' + (metaOk ? 'badge-ok' : 'badge-warn');
+
+  const brs = document.getElementById('r-badge-rs');
+  brs.textContent = margemRs >= 0 ? '✓ Positivo' : '✗ Negativo';
+  brs.className   = 'result-badge ' + (margemRs >= 0 ? 'badge-ok' : 'badge-bad');
+
+  const sugEl = document.getElementById('r-sugerido');
+  const sugOk = preco >= sugerido;
+  sugEl.textContent = fmt(sugerido);
+  sugEl.className   = 'result-value ' + (sugOk ? 'positive' : 'warning');
+
+  const bsug = document.getElementById('r-badge-sug');
+  bsug.textContent = sugOk ? '✓ Preço adequado' : '⚠ Aumentar preço';
+  bsug.className   = 'result-badge ' + (sugOk ? 'badge-ok' : 'badge-warn');
+
+  const lucroEl = document.getElementById('r-lucro');
+  lucroEl.textContent = fmt(margemRs);
+  lucroEl.style.color = margemRs >= 0 ? '#2ECC71' : '#E74C3C';
+  document.getElementById('r-lucro-pct').textContent = fmtPct(margemPct) + ' de margem';
+
+  queueSave();
+}
+
+// ── Produto actions ────────────────────────────────────────────────────────
+function adicionarProduto() {
+  const nome   = document.getElementById('f-nome').value.trim();
+  const custo  = parseFloat(document.getElementById('f-custo').value)   || 0;
+  const taxa   = parseFloat(document.getElementById('f-taxa').value)    || 0;
+  const frete  = parseFloat(document.getElementById('f-frete').value)   || 0;
+  const catPct = (parseFloat(document.getElementById('f-catpct').value) || 0) / 100;
+  const preco  = parseFloat(document.getElementById('f-preco').value)   || 0;
+
+  if (!nome)      { showToast('Informe o nome do produto!', true); return; }
+  if (preco <= 0) { showToast('Informe um preço de venda válido!', true); return; }
+
+  const taxaCatRs  = preco * catPct;
+  const impostoRs  = preco * cfgImposto;
+  const custoTotal = custo + taxa + frete + taxaCatRs + impostoRs;
+  const margemRs   = preco - custoTotal;
+  const margemPct  = preco > 0 ? margemRs / preco : 0;
+
+  produtos.push({ nome, custo, taxa, frete, catPct, taxaCatRs, preco, impostoRs, custoTotal, margemRs, margemPct });
+  renderTabela();
+  queueSave();
+  showToast('✓ "' + nome + '" adicionado!');
+  switchTab('tabela');
+}
+
+function removerProduto(idx) {
+  if (!confirm('Remover "' + produtos[idx].nome + '"?')) return;
+  produtos.splice(idx, 1);
+  renderTabela();
+  queueSave();
+  showToast('Produto removido.');
+}
+
+function renderTabela() {
+  const tbody = document.getElementById('tabela-body');
+  const tfoot = document.getElementById('tabela-foot');
+
+  if (produtos.length === 0) {
+    tbody.innerHTML = `<tr id="empty-row"><td colspan="12" style="text-align:center;font-family:var(--font);border-right:none"><div class="empty-state"><div class="empty-state-icon">📦</div><p>Nenhum produto ainda.<br>Use a Calculadora e clique em<br><strong>ADICIONAR À TABELA</strong>.</p></div></td></tr>`;
+    tfoot.style.display = 'none';
+    return;
+  }
+
+  tfoot.style.display = '';
+  tbody.innerHTML = produtos.map((p, i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td>${p.nome}</td>
+      <td>${fmt(p.custo)}</td>
+      <td>${fmt(p.taxa)}</td>
+      <td>${fmt(p.frete)}</td>
+      <td>${fmt(p.taxaCatRs)}</td>
+      <td>${fmt(p.preco)}</td>
+      <td>${fmt(p.impostoRs)}</td>
+      <td>${fmt(p.custoTotal)}</td>
+      <td class="${p.margemRs >= 0 ? 'td-pos' : 'td-neg'}">${fmt(p.margemRs)}</td>
+      <td class="${p.margemPct >= cfgMargem ? 'td-pos' : 'td-neg'}">${fmtPct(p.margemPct)}</td>
+      <td><button class="btn-del" onclick="removerProduto(${i})">✕</button></td>
+    </tr>`).join('');
+
+  const sum      = k => produtos.reduce((a, p) => a + p[k], 0);
+  const totPreco = sum('preco');
+  const totMarg  = sum('margemRs');
+  const avgPct   = totPreco > 0 ? totMarg / totPreco : 0;
+
+  document.getElementById('tot-custo').textContent      = fmt(sum('custo'));
+  document.getElementById('tot-taxa').textContent       = fmt(sum('taxa'));
+  document.getElementById('tot-frete').textContent      = fmt(sum('frete'));
+  document.getElementById('tot-taxacat').textContent    = fmt(sum('taxaCatRs'));
+  document.getElementById('tot-preco').textContent      = fmt(totPreco);
+  document.getElementById('tot-imposto').textContent    = fmt(sum('impostoRs'));
+  document.getElementById('tot-custo-total').textContent= fmt(sum('custoTotal'));
+  document.getElementById('tot-margem-rs').textContent  = fmt(totMarg);
+  document.getElementById('tot-margem-pct').textContent = fmtPct(avgPct);
+}
+
+function limparCampos() {
+  if (!confirm('Limpar os campos do produto atual?')) return;
+  ['f-nome','f-custo','f-taxa','f-frete','f-catpct','f-preco'].forEach(id => {
+    const el = document.getElementById(id);
+    el.value = id === 'f-nome' ? '' : (id === 'f-catpct' ? '13' : '0');
+  });
+  recalc();
+}
+
+// ── Backup ─────────────────────────────────────────────────────────────────
+function exportarBackup() {
+  const state = collectState();
+  const blob  = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url   = URL.createObjectURL(blob);
+  const a     = Object.assign(document.createElement('a'), { href: url, download: `backup_precificacao_${new Date().toISOString().slice(0,10)}.json` });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showToast('Backup exportado!');
+}
+
+function importarBackup(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async e => {
+    try {
+      const state = JSON.parse(e.target.result);
+      applyState(state);
+      await saveState();
+      showToast('Backup importado!');
+    } catch { showToast('Arquivo inválido!', true); }
+    finally { event.target.value = ''; }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+async function apagarTodosOsDados() {
+  if (!confirm('Apagar TODOS os produtos e dados salvos?')) return;
+  produtos = [];
+  ['f-nome','f-custo','f-taxa','f-frete','f-catpct','f-preco','cfg-imposto','cfg-margem'].forEach(id => {
+    document.getElementById(id).value = {
+      'f-custo':'27.00','f-taxa':'7.75','f-frete':'0.00','f-catpct':'13',
+      'f-preco':'55.29','cfg-imposto':'11','cfg-margem':'20'
+    }[id] ?? '';
+  });
+  try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+  try {
+    const db = await getDb();
+    if (db) { const tx = db.transaction(DB_STORE,'readwrite'); tx.objectStore(DB_STORE).delete(DB_RECORD_ID); db.close(); }
+  } catch(e) {}
+  renderTabela();
+  recalc();
+  showToast('Dados apagados.');
+}
+
+// ── UI ─────────────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('panel-calc').classList.toggle('active', tab === 'calc');
+  document.getElementById('panel-tabela').classList.toggle('active', tab === 'tabela');
+  document.querySelectorAll('.tab').forEach((t, i) =>
+    t.classList.toggle('active', (i === 0 && tab === 'calc') || (i === 1 && tab === 'tabela')));
+}
+
+let toastTimer;
+function showToast(msg, error = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (error ? ' error' : '') + ' show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ── PWA Install ────────────────────────────────────────────────────────────
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').classList.add('visible');
+});
+
+function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => {
+    deferredPrompt = null;
+    dismissInstall();
+  });
+}
+
+function dismissInstall() {
+  document.getElementById('install-banner').classList.remove('visible');
+}
+
+window.addEventListener('appinstalled', () => dismissInstall());
+
+// ── Deep link on hash ──────────────────────────────────────────────────────
+if (location.hash === '#tabela') switchTab('tabela');
+
+// ── Service Worker ─────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(console.warn);
+  });
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => carregarEstado());
+window.addEventListener('beforeunload', () => {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(collectState())); } catch(e) {}
+});
+</script>
+</body>
+</html>
